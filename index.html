@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AEP Schema Creator</title>
+    <meta name="description" content="Automate Adobe Experience Platform schema creation by uploading an Excel file with column names and data types." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ═══ Animated background particles ═══ -->
+<div class="bg-particles" id="bgParticles"></div>
+
+<!-- ═══ Main container ═══ -->
+<div class="app-wrapper">
+
+    <!-- ─── Header ─── -->
+    <header class="app-header">
+        <div class="logo-mark">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                <rect width="36" height="36" rx="8" fill="url(#logoGrad)"/>
+                <path d="M10 26L18 10L26 26H22L18 18L14 26H10Z" fill="white" opacity="0.95"/>
+                <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="36" y2="36"><stop stop-color="#E5325C"/><stop offset="1" stop-color="#FA6400"/></linearGradient></defs>
+            </svg>
+        </div>
+        <div>
+            <h1>AEP Schema Creator</h1>
+            <p class="subtitle">Upload an Excel file · Generate XDM schemas in Adobe Experience Platform</p>
+        </div>
+    </header>
+
+    <!-- ─── Step 1: Upload ─── -->
+    <section class="card" id="uploadSection">
+        <div class="step-badge">1</div>
+        <h2>Upload Excel File</h2>
+        <p class="card-desc">Your file should have two columns: <strong>Column Name</strong> (e.g. <code>B2C.firstName</code>) and <strong>Data Type</strong> (e.g. <code>string</code>).</p>
+
+        <div class="drop-zone" id="dropZone">
+            <div class="drop-zone-icon">
+                <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M24 4L34 16H28V28H20V16H14L24 4Z" fill="currentColor" opacity="0.6"/><rect x="8" y="32" width="32" height="4" rx="2" fill="currentColor" opacity="0.3"/><rect x="8" y="40" width="32" height="4" rx="2" fill="currentColor" opacity="0.15"/></svg>
+            </div>
+            <p class="drop-zone-text">Drag &amp; drop your <strong>.xlsx</strong> file here</p>
+            <span class="drop-zone-or">or</span>
+            <label class="btn btn-secondary" for="fileInput">Browse Files</label>
+            <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
+        </div>
+
+        <div class="file-info hidden" id="fileInfo">
+            <span class="file-icon">📄</span>
+            <span class="file-name" id="fileName"></span>
+            <button class="btn-icon" id="removeFile" title="Remove file">✕</button>
+        </div>
+    </section>
+
+    <!-- ─── Step 2: Preview ─── -->
+    <section class="card hidden" id="previewSection">
+        <div class="step-badge">2</div>
+        <h2>Preview Fields</h2>
+        <p class="card-desc">Verify the columns parsed from your file before submitting.</p>
+        <div class="table-wrap">
+            <table id="previewTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Column Name</th>
+                        <th>Data Type</th>
+                    </tr>
+                </thead>
+                <tbody id="previewBody"></tbody>
+            </table>
+        </div>
+        <p class="row-count" id="rowCount"></p>
+    </section>
+
+    <!-- ─── Step 3: API Credentials ─── -->
+    <section class="card hidden" id="credentialsSection">
+        <div class="step-badge">3</div>
+        <h2>AEP API Credentials</h2>
+        <p class="card-desc">Enter your Adobe Experience Platform API credentials. These are used only for this session and are never stored.</p>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="schemaName">Schema Name <span class="req">*</span></label>
+                <input type="text" id="schemaName" placeholder="e.g. B2C Customer Profile" />
+            </div>
+            <div class="form-group">
+                <label for="schemaClass">Schema Class</label>
+                <select id="schemaClass">
+                    <option value="profile">XDM Individual Profile</option>
+                    <option value="experienceevent">XDM ExperienceEvent</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="apiKey">API Key (Client ID) <span class="req">*</span></label>
+                <input type="text" id="apiKey" placeholder="Enter your API key" />
+            </div>
+            <div class="form-group">
+                <label for="orgId">Organization ID <span class="req">*</span></label>
+                <input type="text" id="orgId" placeholder="e.g. ABC123@AdobeOrg" />
+            </div>
+            <div class="form-group">
+                <label for="sandbox">Sandbox Name</label>
+                <input type="text" id="sandbox" placeholder="prod" value="prod" />
+            </div>
+            <div class="form-group">
+                <label for="tenantId">Tenant ID <span class="req">*</span></label>
+                <input type="text" id="tenantId" placeholder="e.g. _mycompany" />
+            </div>
+            <div class="form-group full-width">
+                <label for="accessToken">Access Token (Bearer) <span class="req">*</span></label>
+                <textarea id="accessToken" rows="3" placeholder="Paste your access token here"></textarea>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" id="createSchemaBtn">
+            <span class="btn-text">Create Schema in AEP</span>
+            <span class="btn-loader hidden" id="btnLoader"></span>
+        </button>
+    </section>
+
+    <!-- ─── Step 4: Result ─── -->
+    <section class="card hidden" id="resultSection">
+        <div class="step-badge result-badge" id="resultBadge">✓</div>
+        <h2 id="resultTitle">Schema Created!</h2>
+        <p class="card-desc" id="resultMessage"></p>
+        <div class="result-details hidden" id="resultDetails">
+            <h3>Schema ID</h3>
+            <code id="schemaIdDisplay" class="schema-id-code"></code>
+            <h3>API Response</h3>
+            <pre id="responseJson" class="response-json"></pre>
+        </div>
+    </section>
+
+</div>
+
+<!-- SheetJS CDN for Excel parsing -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
